@@ -80,12 +80,22 @@ class element extends \customcertelement_image\element {
             $location = make_request_directory() . '/target';
             $file->copy_content_to($location);
 
+            // Mark background image as artifact (decorative content).
+            if (method_exists($pdf, 'beginArtifact')) {
+                $pdf->beginArtifact('Background');
+            }
+
             // Set the image to the size of the PDF page.
             $mimetype = $file->get_mimetype();
             if ($mimetype == 'image/svg+xml') {
                 $pdf->ImageSVG($location, 0, 0, $pdf->getPageWidth(), $pdf->getPageHeight());
             } else {
                 $pdf->Image($location, 0, 0, $pdf->getPageWidth(), $pdf->getPageHeight());
+            }
+
+            // End artifact marking.
+            if (method_exists($pdf, 'endArtifact')) {
+                $pdf->endArtifact();
             }
         }
     }
@@ -124,13 +134,5 @@ class element extends \customcertelement_image\element {
             return \html_writer::tag('img', '', ['src' => $url, 'style' => $style]);
         }
     }
-
-    /**
-     * {@inheritdoc}
-     *
-     * @return bool
-     */
-    public function has_save_and_continue(): bool {
-        return true;
-    }
 }
+

@@ -54,12 +54,22 @@ class element extends \mod_customcert\element {
      * @param \stdClass $user the user we are rendering this for
      */
     public function render($pdf, $preview, $user) {
+        // Mark border as artifact (decorative content).
+        if (method_exists($pdf, 'beginArtifact')) {
+            $pdf->beginArtifact('Layout');
+        }
+
         $colour = \TCPDF_COLORS::convertHTMLColorToDec($this->get_colour(), $colour);
         $pdf->SetLineStyle(['width' => $this->get_data(), 'color' => $colour]);
         $pdf->Line(0, 0, $pdf->getPageWidth(), 0);
         $pdf->Line($pdf->getPageWidth(), 0, $pdf->getPageWidth(), $pdf->getPageHeight());
         $pdf->Line(0, $pdf->getPageHeight(), $pdf->getPageWidth(), $pdf->getPageHeight());
         $pdf->Line(0, 0, 0, $pdf->getPageHeight());
+
+        // End artifact marking.
+        if (method_exists($pdf, 'endArtifact')) {
+            $pdf->endArtifact();
+        }
     }
 
     /**

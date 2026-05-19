@@ -39,32 +39,27 @@ class verify_certificate_result implements templatable, renderable {
     /**
      * @var string The URL to the user's profile.
      */
-    public string $userprofileurl;
+    public $userprofileurl;
 
     /**
      * @var string The user's fullname.
      */
-    public string $userfullname;
+    public $userfullname;
 
     /**
      * @var string The URL to the course page.
      */
-    public string $courseurl;
+    public $courseurl;
 
     /**
      * @var string The course's fullname.
      */
-    public string $coursefullname;
+    public $coursefullname;
 
     /**
      * @var string The certificate's name.
      */
-    public string $certificatename;
-
-    /**
-     * @var string|null The certificate's expiry date (optional).
-     */
-    public ?string $expiry;
+    public $certificatename;
 
     /**
      * Constructor.
@@ -81,12 +76,6 @@ class verify_certificate_result implements templatable, renderable {
         $this->courseurl = new \moodle_url('/course/view.php', ['id' => $result->courseid]);
         $this->coursefullname = format_string($result->coursefullname, true, ['context' => $context]);
         $this->certificatename = format_string($result->certificatename, true, ['context' => $context]);
-
-        if (property_exists($result, 'expiry')) {
-            $this->expiry = $result->expiry;
-        } else {
-            $this->expiry = null;
-        }
     }
 
     /**
@@ -102,10 +91,6 @@ class verify_certificate_result implements templatable, renderable {
         $result->coursefullname = $this->coursefullname;
         $result->courseurl = $this->courseurl;
         $result->certificatename = $this->certificatename;
-
-        if (!empty($this->expiry)) {
-            $result->expiry = $this->expiry;
-        }
 
         return $result;
     }

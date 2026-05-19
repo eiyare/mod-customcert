@@ -207,11 +207,21 @@ class element extends \customcertelement_image\element {
             $location = make_request_directory() . '/target';
             $file->copy_content_to($location);
 
+            // Generate alt text for the signature image.
+            $alttext = get_string('digitalsignature', 'customcertelement_digitalsignature');
+
             $mimetype = $file->get_mimetype();
             if ($mimetype == 'image/svg+xml') {
+                // SVG images cannot use ImageWithAlt wrapper, use regular ImageSVG.
                 $pdf->ImageSVG($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
             } else {
-                $pdf->Image($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+                // Use ImageWithAlt for accessibility if available.
+                if (method_exists($pdf, 'ImageWithAlt')) {
+                    $pdf->ImageWithAlt($location, $this->get_posx(), $this->get_posy(),
+                        $imageinfo->width, $imageinfo->height, $alttext);
+                } else {
+                    $pdf->Image($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+                }
             }
         }
 
@@ -326,14 +336,5 @@ class element extends \customcertelement_image\element {
 
         return $fs->get_file($imageinfo->signaturecontextid, 'mod_customcert', $imageinfo->signaturefilearea,
             $imageinfo->signatureitemid, $imageinfo->signaturefilepath, $imageinfo->signaturefilename);
-    }
-
-    /**
-     * {@inheritdoc}
-     *
-     * @return bool
-     */
-    public function has_save_and_continue(): bool {
-        return true;
     }
 }

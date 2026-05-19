@@ -183,7 +183,16 @@ class element extends \mod_customcert\element {
         $location = make_request_directory() . '/target';
         file_put_contents($location, $image);
 
-        $pdf->Image($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+        // Generate alt text for QR code.
+        $alttext = get_string('qrcode', 'customcertelement_qrcode') . ': ' . $qrcodeurl;
+
+        // Use ImageWithAlt for accessibility if available.
+        if (method_exists($pdf, 'ImageWithAlt')) {
+            $pdf->ImageWithAlt($location, $this->get_posx(), $this->get_posy(),
+                $imageinfo->width, $imageinfo->height, $alttext);
+        } else {
+            $pdf->Image($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+        }
     }
 
     /**

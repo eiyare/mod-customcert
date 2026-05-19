@@ -64,6 +64,17 @@ class element_helper {
      * @param string $content the content to render
      */
     public static function render_content($pdf, $element, $content) {
+        // Check if PDF supports accessibility tagging.
+        $has_accessibility = method_exists($pdf, 'beginContent');
+
+        // Begin accessible content wrapper if supported.
+        if ($has_accessibility) {
+            // Strip HTML tags for alt text (plain text description).
+            $alttext = strip_tags($content);
+            // Use Span tag for inline text content.
+            $pdf->beginContent('Span', $alttext);
+        }
+
         list($font, $attr) = self::get_font($element);
         $pdf->setFont($font, $attr, $element->get_fontsize());
         $fontcolour = \TCPDF_COLORS::convertHTMLColorToDec($element->get_colour(), $fontcolour);
@@ -73,8 +84,7 @@ class element_helper {
         $y = $element->get_posy();
         $w = $element->get_width();
         $refpoint = $element->get_refpoint();
-        $cleanedcontent = clean_param($content, PARAM_NOTAGS);
-        $actualwidth = $pdf->GetStringWidth($cleanedcontent);
+        $actualwidth = $pdf->GetStringWidth($content);
         $alignment = $element->get_alignment();
 
         if ($w && $w < $actualwidth) {
@@ -107,6 +117,11 @@ class element_helper {
         }
         $pdf->setCellPaddings(0, 0, 0, 0);
         $pdf->writeHTMLCell($w, 0, $x, $y, $content, 0, 0, false, true, $alignment);
+
+        // End accessible content wrapper if supported.
+        if ($has_accessibility) {
+            $pdf->endContent();
+        }
     }
 
     /**
@@ -478,7 +493,7 @@ class element_helper {
      * @param int $elementid The element id
      * @return \context The context
      */
-    public static function get_context(int $elementid): \context {
+    public static function get_context(int $elementid) : \context {
         global $DB;
 
         $sql = "SELECT ct.contextid
@@ -685,123 +700,5 @@ class element_helper {
             grade_format_gradevalue($grade->finalgrade, $gradeitem, true, $gradeformat),
             $grade->get_dategraded()
         );
-    }
-
-    /**
-     * Helper function to return all the date formats.
-     *
-     * @return array the list of date formats
-     */
-    public static function get_date_formats(): array {
-        // Hard-code date so users can see the difference between short dates with and without the leading zero.
-        // Eg. 06/07/18 vs 6/07/18.
-        $date = 1530849658;
-
-        $suffix = self::get_ordinal_number_suffix((int)userdate($date, '%d'));
-
-        $dateformats = [
-            1 => userdate($date, '%B %d, %Y'),
-            2 => userdate($date, '%B %d' . $suffix . ', %Y'),
-            5 => userdate($date, '%Y-%m-%d'),
-        ];
-
-        $strdateformats = [
-            'strftimedate',
-            'strftimedatefullshort',
-            'strftimedatefullshortwleadingzero',
-            'strftimedateshort',
-            'strftimedatetime',
-            'strftimedatetimeshort',
-            'strftimedatetimeshortwleadingzero',
-            'strftimedaydate',
-            'strftimedaydatetime',
-            'strftimedayshort',
-            'strftimedaytime',
-            'strftimemonthyear',
-            'strftimerecent',
-            'strftimerecentfull',
-            'strftimetime',
-        ];
-
-        foreach ($strdateformats as $strdateformat) {
-            if ($strdateformat == 'strftimedatefullshortwleadingzero') {
-                $dateformats[$strdateformat] = userdate($date, get_string('strftimedatefullshort', 'langconfig'), 99, false);
-            } else if ($strdateformat == 'strftimedatetimeshortwleadingzero') {
-                $dateformats[$strdateformat] = userdate($date, get_string('strftimedatetimeshort', 'langconfig'), 99, false);
-            } else {
-                $dateformats[$strdateformat] = userdate($date, get_string($strdateformat, 'langconfig'));
-            }
-        }
-
-        return $dateformats;
-    }
-
-    /**
-     * Returns the date in a readable format.
-     *
-     * @param int $date
-     * @param string $dateformat
-     * @return string
-     */
-    public static function get_date_format_string(int $date, string $dateformat): string {
-        // Keeping for backwards compatibility.
-        if (is_number($dateformat)) {
-            switch ($dateformat) {
-                case 1:
-                    $certificatedate = userdate($date, '%B %d, %Y');
-                    break;
-                case 2:
-                    $suffix = self::get_ordinal_number_suffix((int)userdate($date, '%d'));
-                    $certificatedate = userdate($date, '%B %d' . $suffix . ', %Y');
-                    break;
-                case 3:
-                    $certificatedate = userdate($date, '%d %B %Y');
-                    break;
-                case 4:
-                    $certificatedate = userdate($date, '%B %Y');
-                    break;
-                case 5:
-                    // ISO 8601 date format (YYYY-MM-DD).
-                    $certificatedate = userdate($date, '%Y-%m-%d', 99, false, false);
-                    break;
-                default:
-                    $certificatedate = userdate($date, get_string('strftimedate', 'langconfig'));
-            }
-        }
-
-        // Ok, so we must have been passed the actual format in the lang file.
-        if (!isset($certificatedate)) {
-            if ($dateformat == 'strftimedatefullshortwleadingzero') {
-                $certificatedate = userdate($date, get_string('strftimedatefullshort', 'langconfig'), 99, false);
-            } else if ($dateformat == 'strftimedatetimeshortwleadingzero') {
-                $certificatedate = userdate($date, get_string('strftimedatetimeshort', 'langconfig'), 99, false);
-            } else {
-                $certificatedate = userdate($date, get_string($dateformat, 'langconfig'));
-            }
-        }
-
-        return $certificatedate;
-    }
-
-    /**
-     * Helper function to return the suffix of the day of
-     * the month, eg 'st' if it is the 1st of the month.
-     *
-     * @param int $day the day of the month
-     * @return string the suffix.
-     */
-    private static function get_ordinal_number_suffix(int $day): string {
-        if (!in_array(($day % 100), [11, 12, 13])) {
-            switch ($day % 10) {
-                // Handle 1st, 2nd, 3rd.
-                case 1:
-                    return get_string('numbersuffix_st_as_in_first', 'customcert');
-                case 2:
-                    return get_string('numbersuffix_nd_as_in_second', 'customcert');
-                case 3:
-                    return get_string('numbersuffix_rd_as_in_third', 'customcert');
-            }
-        }
-        return 'th';
     }
 }

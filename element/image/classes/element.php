@@ -204,11 +204,29 @@ class element extends \mod_customcert\element {
                 $pdf->SetAlpha($imageinfo->alphachannel);
             }
 
+            // Generate alt text from filename for accessibility.
+            $alttext = pathinfo($imageinfo->filename, PATHINFO_FILENAME);
+            $alttext = str_replace(['_', '-'], ' ', $alttext);
+            $alttext = ucfirst($alttext);
+
             $mimetype = $file->get_mimetype();
             if ($mimetype == 'image/svg+xml') {
-                $pdf->ImageSVG($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+                // SVG images - use ImageWithAlt if available.
+                if (method_exists($pdf, 'ImageWithAlt')) {
+                    $pdf->ImageWithAlt($location, $this->get_posx(), $this->get_posy(),
+                        $imageinfo->width, $imageinfo->height, $alttext);
+                } else {
+                    $pdf->ImageSVG($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+                }
             } else {
-                $pdf->Image($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+                // Regular images - use ImageWithAlt for proper accessibility tagging.
+                if (method_exists($pdf, 'ImageWithAlt')) {
+                    $pdf->ImageWithAlt($location, $this->get_posx(), $this->get_posy(),
+                        $imageinfo->width, $imageinfo->height, $alttext);
+                } else {
+                    // Fallback to regular Image method.
+                    $pdf->Image($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+                }
             }
 
             // Restore to full opacity.
@@ -440,15 +458,6 @@ class element extends \mod_customcert\element {
             $DB->set_field('customcert_elements', 'data', $this->save_unique_data($imagedata), ['id' => $this->get_id()]);
         }
 
-        return true;
-    }
-
-    /**
-     * {@inheritdoc}
-     *
-     * @return bool
-     */
-    public function has_save_and_continue(): bool {
         return true;
     }
 }

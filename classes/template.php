@@ -266,11 +266,11 @@ class template {
      * Generate the PDF for the template.
      *
      * @param bool $preview true if it is a preview, false otherwise
-     * @param int|null $userid the id of the user whose certificate we want to view
+     * @param int $userid the id of the user whose certificate we want to view
      * @param bool $return Do we want to return the contents of the PDF?
      * @return string|void Can return the PDF in string format if specified.
      */
-    public function generate_pdf(bool $preview = false, ?int $userid = null, bool $return = false) {
+    public function generate_pdf(bool $preview = false, int $userid = null, bool $return = false) {
         global $CFG, $DB, $USER;
 
         if (empty($userid)) {
@@ -281,11 +281,12 @@ class template {
 
         require_once($CFG->libdir . '/pdflib.php');
         require_once($CFG->dirroot . '/mod/customcert/lib.php');
+        require_once($CFG->dirroot . '/mod/customcert/classes/pdf_accessible.php');
 
         // Get the pages for the template, there should always be at least one page for each template.
         if ($pages = $DB->get_records('customcert_pages', ['templateid' => $this->id], 'sequence ASC')) {
-            // Create the pdf object.
-            $pdf = new \pdf();
+            // Create the accessible pdf object with tagged PDF support.
+            $pdf = new \mod_customcert\pdf_accessible();
 
             $customcert = $DB->get_record('customcert', ['templateid' => $this->id]);
 
@@ -321,6 +322,15 @@ class template {
             $pdf->setPrintFooter(false);
             $pdf->SetTitle($filename);
             $pdf->SetAutoPageBreak(true, 0);
+
+            // Enable tagged PDF for accessibility.
+            $pdf->set_tagged(true);
+
+            // Disable compression to preserve marked content operators for accessibility.
+            $pdf->setCompression(false);
+
+            // Set creator for PDF/UA compliance.
+            $pdf->SetCreator('Moodle customcert module with PDF/UA support');
 
             // This is the logic the TCPDF library uses when processing the name. This makes names
             // such as 'الشهادة' become empty, so set a default name in these cases.

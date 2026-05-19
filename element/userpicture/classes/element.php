@@ -126,10 +126,27 @@ class element extends \mod_customcert\element {
         if ($file) {
             $location = make_request_directory() . '/target';
             $file->copy_content_to($location);
-            $pdf->Image($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+
+            // Generate alt text for user picture.
+            $alttext = get_string('userpic', 'core', fullname($user));
+
+            // Use ImageWithAlt for accessibility if available.
+            if (method_exists($pdf, 'ImageWithAlt')) {
+                $pdf->ImageWithAlt($location, $this->get_posx(), $this->get_posy(),
+                    $imageinfo->width, $imageinfo->height, $alttext);
+            } else {
+                $pdf->Image($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+            }
         } else if ($preview) { // Can't find an image, but we are in preview mode then display default pic.
             $location = $CFG->dirroot . '/pix/u/f1.png';
-            $pdf->Image($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+
+            // Use ImageWithAlt for accessibility if available.
+            if (method_exists($pdf, 'ImageWithAlt')) {
+                $pdf->ImageWithAlt($location, $this->get_posx(), $this->get_posy(),
+                    $imageinfo->width, $imageinfo->height, 'User profile picture');
+            } else {
+                $pdf->Image($location, $this->get_posx(), $this->get_posy(), $imageinfo->width, $imageinfo->height);
+            }
         }
     }
 
