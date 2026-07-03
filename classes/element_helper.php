@@ -76,6 +76,14 @@ class element_helper {
         }
 
         list($font, $attr) = self::get_font($element);
+
+        // Auto-switch to a CJK-capable font when content contains Chinese/Japanese/Korean characters.
+        if (self::has_cjk_characters($content)) {
+            $font = self::get_cjk_font();
+            $attr = '';
+            $pdf->setFontSubsetting(false);
+        }
+
         $pdf->setFont($font, $attr, $element->get_fontsize());
         $fontcolour = \TCPDF_COLORS::convertHTMLColorToDec($element->get_colour(), $fontcolour);
         $pdf->SetTextColor($fontcolour['R'], $fontcolour['G'], $fontcolour['B']);
@@ -351,6 +359,38 @@ class element_helper {
         }
 
         return $errors;
+    }
+
+    /**
+     * Return the TCPDF CJK font name appropriate for the current Moodle language.
+     *
+     * Defaults to STSong (Simplified Chinese). Switches to MSung (Traditional Chinese)
+     * when the active language is zh_tw or zh_hk.
+     *
+     * @return string TCPDF font name
+     */
+    public static function get_cjk_font(): string {
+        $lang = current_language();
+        if ($lang === 'zh_tw' || $lang === 'zh_hk') {
+            return 'msungstdlight';
+        }
+        return 'stsongstdlight';
+    }
+
+    /**
+     * Check whether a string contains CJK (Chinese/Japanese/Korean) characters.
+     *
+     * @param string $text Text to inspect (may include HTML markup)
+     * @return bool True if at least one CJK character is present
+     */
+    public static function has_cjk_characters(string $text): bool {
+        $plain = strip_tags($text);
+        // CJK Ext-A (3400-4DBF), Unified Ideographs (4E00-9FFF),
+        // Hiragana/Katakana (3040-30FF), Hangul (AC00-D7AF), CJK Compat (F900-FAFF).
+        return (bool) preg_match(
+            "/[\x{3040}-\x{30FF}\x{3400}-\x{4DBF}\x{4E00}-\x{9FFF}\x{AC00}-\x{D7AF}\x{F900}-\x{FAFF}]/u",
+            $plain
+        );
     }
 
     /**
